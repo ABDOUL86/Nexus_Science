@@ -37,6 +37,7 @@ import {
   Building2,
   Hash,
   Calendar,
+  Download,
 } from 'lucide-react'
 import {
   Card,
@@ -2007,6 +2008,13 @@ function InvoiceDetailView() {
             Envoyer relance
           </Button>
         )}
+        <Button
+          variant="outline"
+          onClick={() => window.open(`/api/invoices/${invoice.id}/pdf`, '_blank')}
+        >
+          <Download className="h-4 w-4 mr-2" />
+          Telecharger PDF
+        </Button>
         <DeleteConfirmDialog onConfirm={handleDelete} label="cette facture" />
         <Button variant="ghost" onClick={() => store.navigate('invoices')}>
           Retour
