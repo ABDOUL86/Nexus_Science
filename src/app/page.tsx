@@ -38,6 +38,15 @@ import {
   Hash,
   Calendar,
   Download,
+  Package,
+  ClipboardList,
+  Receipt,
+  Repeat,
+  UsersRound,
+  Palette,
+  Webhook,
+  CreditCard,
+  Globe,
 } from 'lucide-react'
 import {
   Card,
@@ -89,7 +98,20 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts'
-import { useAppStore, apiFetch, type InvoiceItem, type Client, type Invoice } from '@/lib/store'
+import { useAppStore, apiFetch, type InvoiceItem, type Client, type Invoice, type Product } from '@/lib/store'
+import ProductsView from '@/views/ProductsView'
+import QuotesView from '@/views/QuotesView'
+import QuoteFormView from '@/views/QuoteFormView'
+import QuoteDetailView from '@/views/QuoteDetailView'
+import ExpensesView from '@/views/ExpensesView'
+import ExpenseFormView from '@/views/ExpenseFormView'
+import RecurringView from '@/views/RecurringView'
+import RecurringFormView from '@/views/RecurringFormView'
+import CompaniesView from '@/views/CompaniesView'
+import CompanyFormView from '@/views/CompanyFormView'
+import CollaboratorsView from '@/views/CollaboratorsView'
+import TemplatesView from '@/views/TemplatesView'
+import WebhooksView from '@/views/WebhooksView'
 
 // ─── Helpers ────────────────────────────────────────────────────────
 const fmt = (n: number) =>
@@ -668,8 +690,16 @@ function RegisterPage() {
 const navItemsDef = [
   { view: 'dashboard' as const, label: 'Tableau de bord', icon: LayoutDashboard },
   { view: 'clients' as const, label: 'Clients', icon: Users },
+  { view: 'products' as const, label: 'Produits', icon: Package },
   { view: 'invoices' as const, label: 'Factures', icon: FileText },
+  { view: 'quotes' as const, label: 'Devis', icon: ClipboardList },
+  { view: 'expenses' as const, label: 'Dépenses', icon: Receipt },
+  { view: 'recurring' as const, label: 'Récurrentes', icon: Repeat },
   { view: 'reminders' as const, label: 'Relances', icon: Bell },
+  { view: 'companies' as const, label: 'Entreprises', icon: Building2 },
+  { view: 'collaborators' as const, label: 'Équipe', icon: UsersRound },
+  { view: 'templates' as const, label: 'Templates', icon: Palette },
+  { view: 'webhooks' as const, label: 'Webhooks', icon: Webhook },
   { view: 'settings' as const, label: 'Paramètres', icon: Settings },
 ]
 
@@ -787,7 +817,21 @@ function MainLayout() {
             {store.currentView === 'invoices' && <InvoicesView key="inv" />}
             {store.currentView === 'invoice-form' && <InvoiceFormView key="if" />}
             {store.currentView === 'invoice-detail' && <InvoiceDetailView key="id" />}
+            {store.currentView === 'quotes' && <QuotesView key="quotes" />}
+            {store.currentView === 'quote-form' && <QuoteFormView key="qf" />}
+            {store.currentView === 'quote-detail' && <QuoteDetailView key="qd" />}
+            {store.currentView === 'expenses' && <ExpensesView key="exp" />}
+            {store.currentView === 'expense-form' && <ExpenseFormView key="ef" />}
+            {store.currentView === 'products' && <ProductsView key="prod" />}
+            {store.currentView === 'product-form' && <ProductFormView key="pf" />}
+            {store.currentView === 'recurring' && <RecurringView key="rec" />}
+            {store.currentView === 'recurring-form' && <RecurringFormView key="rf" />}
             {store.currentView === 'reminders' && <RemindersView key="rem" />}
+            {store.currentView === 'companies' && <CompaniesView key="comp" />}
+            {store.currentView === 'company-form' && <CompanyFormView key="cf2" />}
+            {store.currentView === 'collaborators' && <CollaboratorsView key="coll" />}
+            {store.currentView === 'templates' && <TemplatesView key="tpl" />}
+            {store.currentView === 'webhooks' && <WebhooksView key="wh" />}
             {store.currentView === 'settings' && <SettingsView key="set" />}
           </AnimatePresence>
         </main>
@@ -844,6 +888,18 @@ function DashboardView() {
       value: String(store.stats?.totalClients || 0),
       icon: UserCheck,
       color: 'text-sky-600 bg-sky-50',
+    },
+    {
+      label: 'Devis en attente',
+      value: String(store.stats?.quotesPending || 0),
+      icon: ClipboardList,
+      color: 'text-violet-600 bg-violet-50',
+    },
+    {
+      label: 'Dépenses du mois',
+      value: fmt(store.stats?.totalExpenses || 0),
+      icon: Receipt,
+      color: 'text-orange-600 bg-orange-50',
     },
   ]
 
@@ -934,6 +990,28 @@ function DashboardView() {
             >
               <Plus className="h-4 w-4 mr-2" />
               Nouveau client
+            </Button>
+            <Button
+              className="w-full justify-start"
+              variant="outline"
+              onClick={() => {
+                store.selectQuote(null)
+                store.navigate('quote-form')
+              }}
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Nouveau devis
+            </Button>
+            <Button
+              className="w-full justify-start"
+              variant="outline"
+              onClick={() => {
+                store.selectExpense(null)
+                store.navigate('expense-form')
+              }}
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Nouvelle dépense
             </Button>
             <Button
               className="w-full justify-start"

@@ -19,11 +19,22 @@ model User {
   zipCode   String?
   country   String   @default("France")
   phone     String?
+  currency  String   @default("EUR")
+  language  String   @default("fr")
+  apiToken  String?  @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  clients  Client[]
-  invoices Invoice[]
+  clients            Client[]
+  invoices           Invoice[]
+  products           Product[]
+  quotes             Quote[]
+  expenses           Expense[]
+  recurringInvoices  RecurringInvoice[]
+  companies          Company[]
+  collaborators      Collaborator[]
+  invoiceTemplates   InvoiceTemplate[]
+  webhooks           Webhook[]
 }
 
 model Client {
@@ -40,31 +51,38 @@ model Client {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  invoices Invoice[]
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  invoices           Invoice[]
+  quotes             Quote[]
+  recurringInvoices RecurringInvoice[]
 
   @@index([userId])
 }
 
 model Invoice {
-  id        String   @id @default(cuid())
-  userId    String
-  clientId  String
-  number    String
-  status    String   @default("draft") // draft, sent, paid, overdue, cancelled
-  issueDate String
-  dueDate   String
-  items     String   // JSON array of invoice items
-  subtotal  Float    @default(0)
-  taxRate   Float    @default(20)
-  taxAmount Float    @default(0)
-  total     Float    @default(0)
-  notes     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String    @id @default(cuid())
+  userId      String
+  clientId    String
+  number      String
+  status      String    @default("draft") // draft, sent, paid, overdue, cancelled
+  issueDate   String
+  dueDate     String
+  items       String    // JSON array of invoice items
+  subtotal    Float     @default(0)
+  taxRate     Float     @default(20)
+  taxAmount   Float     @default(0)
+  total       Float     @default(0)
+  notes       String?
+  currency    String    @default("EUR")
+  paymentLink String?   // Stripe payment link
+  paidAt      DateTime?
+  companyId   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
-  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  client   Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client    Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  company   Company?  @relation(fields: [companyId], references: [id])
   reminders Reminder[]
 
   @@index([userId])
@@ -83,4 +101,154 @@ model Reminder {
   invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
 
   @@index([invoiceId])
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  description String?
+  unitPrice   Float
+  tvaRate     Float    @default(20)
+  unit        String   @default("unité") // unité, heure, jour, kg, m², etc.
+  category    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Quote {
+  id          String   @id @default(cuid())
+  userId      String
+  clientId    String
+  number      String
+  status      String   @default("draft") // draft, sent, accepted, rejected, converted
+  issueDate   String
+  validUntil  String
+  items       String   // JSON array
+  subtotal    Float    @default(0)
+  taxRate     Float    @default(20)
+  taxAmount   Float    @default(0)
+  total       Float    @default(0)
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  company     Company? @relation(fields: [companyId], references: [id])
+  companyId   String?
+
+  @@index([userId])
+  @@index([clientId])
+  @@index([status])
+}
+
+model Expense {
+  id          String    @id @default(cuid())
+  userId      String
+  title       String
+  amount      Float
+  date        String
+  category    String    @default("autre") // transport, repas, bureau, materiel, autre
+  description String?
+  clientId    String?   // optional link to a client/project
+  receiptUrl  String?   // receipt image filename
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([category])
+}
+
+model RecurringInvoice {
+  id          String   @id @default(cuid())
+  userId      String
+  clientId    String
+  label       String
+  items       String   // JSON array
+  subtotal    Float    @default(0)
+  taxRate     Float    @default(20)
+  taxAmount   Float    @default(0)
+  total       Float    @default(0)
+  frequency   String   @default("monthly") // weekly, monthly, quarterly, yearly
+  nextDate    String   // next generation date
+  active      Boolean  @default(true)
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([active])
+}
+
+model Company {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  siret     String?
+  email     String?
+  phone     String?
+  address   String?
+  city      String?
+  zipCode   String?
+  country   String   @default("France")
+  logo      String?  // logo filename
+  primary   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  invoices  Invoice[]
+  quotes    Quote[]
+
+  @@index([userId])
+}
+
+model Collaborator {
+  id          String    @id @default(cuid())
+  userId      String     // owner
+  email       String     // collaborator email
+  role        String     @default("viewer") // viewer, editor, admin
+  inviteToken String     @unique
+  acceptedAt  DateTime?
+  createdAt   DateTime   @default(now())
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([email])
+}
+
+model InvoiceTemplate {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  primary   Boolean  @default(false)
+  color     String   @default("#059669") // primary color
+  logo      String?  // custom logo filename
+  footer    String?  // custom footer text
+  notes     String?  // default notes
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Webhook {
+  id          String    @id @default(cuid())
+  userId      String
+  url         String
+  events      String    // JSON array: ["invoice.paid", "invoice.created", "quote.accepted", etc.]
+  secret      String    // for signing
+  active      Boolean   @default(true)
+  lastTrigger DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

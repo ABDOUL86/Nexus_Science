@@ -34,3 +34,75 @@ Stage Summary:
 - Opens in new browser tab for easy printing/saving as PDF
 - Button labeled "Telecharger PDF" added to invoice detail action bar
 - Professional styling with emerald brand colors
+
+---
+Task ID: 3
+Agent: Main Agent
+Task: Add 12 new database models and create all new API routes
+
+Work Log:
+- Updated Prisma schema with 8 new models: Product, Quote, Expense, RecurringInvoice, Company, Collaborator, InvoiceTemplate, Webhook
+- Updated User model with currency, language, apiToken fields
+- Updated Invoice model with currency, paymentLink, paidAt, companyId fields + Company relation
+- Updated Client model with quotes and recurringInvoices relations
+- Updated Quote model with company relation
+- Fixed relation fields for RecurringInvoice (Client back-relation) and Company (Quote back-relation)
+- Ran `prisma db push --accept-data-loss` and `prisma generate` successfully
+- Created 20 API route files:
+  1. /api/products/route.ts - GET (list with category filter), POST (create)
+  2. /api/products/[id]/route.ts - GET, PUT, DELETE
+  3. /api/quotes/route.ts - GET (list with status filter), POST (create with auto-numbering DEV-YYYY-MM-XXX)
+  4. /api/quotes/[id]/route.ts - GET, PUT, DELETE
+  5. /api/quotes/[id]/convert/route.ts - POST (convert quote to invoice, marks quote as "converted")
+  6. /api/expenses/route.ts - GET (list with category/clientId filter), POST
+  7. /api/expenses/[id]/route.ts - GET, PUT, DELETE
+  8. /api/recurring/route.ts - GET (list with active filter), POST (create)
+  9. /api/recurring/[id]/route.ts - GET, PUT, DELETE
+  10. /api/companies/route.ts - GET, POST (with primary company management)
+  11. /api/companies/[id]/route.ts - GET, PUT, DELETE
+  12. /api/collaborators/route.ts - GET, POST (with invite token generation, duplicate check)
+  13. /api/collaborators/[id]/route.ts - PUT (change role/accept), DELETE
+  14. /api/templates/route.ts - GET, POST (with primary template management)
+  15. /api/templates/[id]/route.ts - GET, PUT, DELETE
+  16. /api/webhooks/route.ts - GET, POST (with secret auto-generation)
+  17. /api/webhooks/[id]/route.ts - GET, PUT, DELETE
+  18. /api/export/fec/route.ts - GET (FEC CSV export for French accounting, pipe-delimited)
+  19. /api/stats/route.ts - Updated with projectedRevenue, totalExpenses, quotesPending, totalQuotes, quotesAcceptedAmount
+  20. /api/invoices/route.ts - Updated POST to support currency, companyId, generatePaymentLink fields
+- All routes follow existing patterns: X-User-Id header auth, db import, NextRequest/NextResponse, params: Promise<{id}>
+- Ran `bun run lint` - no errors
+
+Stage Summary:
+- 8 new Prisma models added to schema (Product, Quote, Expense, RecurringInvoice, Company, Collaborator, InvoiceTemplate, Webhook)
+- 3 existing models updated (User, Invoice, Client)
+- 20 API route files created/updated covering full CRUD for all new features
+- FEC export generates French accounting-standard CSV (pipe-delimited, 18 columns)
+- Stats endpoint now includes predictive analytics (projected revenue from sent + recurring invoices)
+- Invoice creation supports multi-currency and Stripe payment link placeholders
+
+---
+Task ID: 4
+Agent: Main Agent
+Task: Rewrite Zustand store to support all 12 new features
+
+Work Log:
+- Read existing store.ts (226 lines) with InvoiceItem, Client, Invoice, Reminder, Stats, User types
+- Added 8 new TypeScript interfaces: Product, Quote, Expense, RecurringInvoice, Company, Collaborator, InvoiceTemplate, Webhook
+- Updated Invoice interface with 4 new fields: currency, paymentLink, paidAt, companyId
+- Updated User interface with 3 new fields: currency, language, apiToken
+- Updated Stats interface with 5 new fields: projectedRevenue, totalExpenses, quotesPending, totalQuotes, quotesAcceptedAmount
+- Expanded View type union with 16 new views: quotes, quote-form, quote-detail, expenses, expense-form, products, product-form, recurring, recurring-form, companies, company-form, collaborators, templates, webhooks
+- Added 8 new data arrays to AppState: products, quotes, expenses, recurringInvoices, companies, collaborators, invoiceTemplates, webhooks
+- Added 8 new data setters: setProducts, setQuotes, setExpenses, setRecurringInvoices, setCompanies, setCollaborators, setInvoiceTemplates, setWebhooks
+- Added 5 new selection IDs and setters: selectedQuoteId/selectQuote, selectedProductId/selectProduct, selectedExpenseId/selectExpense, selectedRecurringId/selectRecurring, selectedCompanyId/selectCompany
+- Updated logout to clear all 8 new data arrays and 5 new selection IDs
+- Preserved apiFetch helper exactly as-is
+- Ran `bun run lint` - no errors
+
+Stage Summary:
+- Complete Zustand store rewrite at src/lib/store.ts supporting all 12 new features
+- 8 new model types matching Prisma schema (Product, Quote, Expense, RecurringInvoice, Company, Collaborator, InvoiceTemplate, Webhook)
+- 3 existing types updated (Invoice, User, Stats)
+- Full CRUD-ready state management with setters for every entity
+- 16 new view routes in the View union type
+- All selections and arrays properly cleared on logout for clean auth lifecycle

@@ -21,6 +21,7 @@ export async function GET(req: NextRequest) {
       include: {
         client: true,
         reminders: true,
+        company: true,
       },
     })
 
@@ -42,7 +43,7 @@ export async function POST(req: NextRequest) {
     }
 
     const data = await req.json()
-    const { clientId, status, issueDate, dueDate, items, taxRate, notes, number } = data
+    const { clientId, status, issueDate, dueDate, items, taxRate, notes, number, currency, companyId, generatePaymentLink } = data
 
     if (!clientId || !issueDate || !dueDate) {
       return NextResponse.json(
@@ -77,23 +78,46 @@ export async function POST(req: NextRequest) {
       invoiceNumber = `FAC-${year}-${month}-${String(count + 1).padStart(3, '0')}`
     }
 
+    const invoiceData: Record<string, unknown> = {
+      userId,
+      clientId,
+      number: invoiceNumber,
+      status: status || 'draft',
+      issueDate,
+      dueDate,
+      items: JSON.stringify(parsedItems),
+      subtotal,
+      taxRate: rate,
+      taxAmount,
+      total,
+      notes: notes || null,
+      currency: currency || 'EUR',
+      companyId: companyId || null,
+    }
+
+    // Generate payment link if requested
+    if (generatePaymentLink) {
+      // Placeholder payment link - will be replaced with real Stripe integration
+      const tempInvoiceId = `pending_${Date.now()}`
+      invoiceData.paymentLink = `https://pay.facturaflow.com/${tempInvoiceId}`
+    }
+
     const invoice = await db.invoice.create({
-      data: {
-        userId,
-        clientId,
-        number: invoiceNumber,
-        status: status || 'draft',
-        issueDate,
-        dueDate,
-        items: JSON.stringify(parsedItems),
-        subtotal,
-        taxRate: rate,
-        taxAmount,
-        total,
-        notes: notes || null,
-      },
-      include: { client: true },
+      data: invoiceData as Parameters<typeof db.invoice.create>[0]['data'],
+      include: { client: true, company: true },
     })
+
+    // Update payment link with real invoice ID
+    if (generatePaymentLink && invoice) {
+      const updatedInvoice = await db.invoice.update({
+        where: { id: invoice.id },
+        data: {
+          paymentLink: `https://pay.facturaflow.com/${invoice.id}`,
+        },
+        include: { client: true, company: true },
+      })
+      return NextResponse.json({ invoice: updatedInvoice }, { status: 201 })
+    }
 
     return NextResponse.json({ invoice }, { status: 201 })
   } catch (error) {
