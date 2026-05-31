@@ -18,7 +18,8 @@ const units = ['unité', 'heure', 'jour', 'mois', 'kg', 'm²', 'm³', 'km', 'for
 const categories = ['Service', 'Produit', 'Abonnement', 'Formation', 'Consulting', 'Autre']
 
 export default function ProductsView() {
-  const store = useAppStore()
+  const products = useAppStore(s => s.products)
+  const navigate = useAppStore(s => s.navigate)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [open, setOpen] = useState(false)
@@ -29,10 +30,10 @@ export default function ProductsView() {
     setLoading(true)
     try {
       const res = await apiFetch('/api/products')
-      if (res.ok) { const d = await res.json(); store.setProducts(d.products) }
+      if (res.ok) { const d = await res.json(); useAppStore.getState().setProducts(d.products) }
     } catch { toast.error('Erreur de chargement') }
     finally { setLoading(false) }
-  }, [store])
+  }, [])
 
   useEffect(() => { load() }, [load])
 
@@ -56,7 +57,7 @@ export default function ProductsView() {
     } catch { toast.error('Erreur') }
   }
 
-  const filtered = store.products.filter(p => p.name.toLowerCase().includes(search.toLowerCase()) || p.category?.toLowerCase().includes(search.toLowerCase()))
+  const filtered = products.filter(p => p.name.toLowerCase().includes(search.toLowerCase()) || p.category?.toLowerCase().includes(search.toLowerCase()))
 
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">

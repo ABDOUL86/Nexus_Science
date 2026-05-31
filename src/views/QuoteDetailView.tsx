@@ -29,16 +29,19 @@ const statusColors: Record<string, string> = {
 }
 
 export default function QuoteDetailView() {
-  const store = useAppStore()
+  const selectedQuoteId = useAppStore(s => s.selectedQuoteId)
+  const navigate = useAppStore(s => s.navigate)
+  const selectQuote = useAppStore(s => s.selectQuote)
+  const selectInvoice = useAppStore(s => s.selectInvoice)
   const [quote, setQuote] = useState<Quote | null>(null)
   const [items, setItems] = useState<InvoiceItem[]>([])
   const [loading, setLoading] = useState(true)
 
   const loadQuote = useCallback(async () => {
-    if (!store.selectedQuoteId) return
+    if (!selectedQuoteId) return
     setLoading(true)
     try {
-      const res = await apiFetch(`/api/quotes/${store.selectedQuoteId}`)
+      const res = await apiFetch(`/api/quotes/${selectedQuoteId}`)
       if (res.ok) {
         const d = await res.json()
         const q: Quote = d.quote
@@ -46,15 +49,15 @@ export default function QuoteDetailView() {
         setItems(typeof q.items === 'string' ? JSON.parse(q.items) : q.items)
       } else {
         toast.error('Devis non trouvé')
-        store.navigate('quotes')
+        navigate('quotes')
       }
     } catch {
       toast.error('Erreur de chargement')
-      store.navigate('quotes')
+      navigate('quotes')
     } finally {
       setLoading(false)
     }
-  }, [store])
+  }, [selectedQuoteId])
 
   useEffect(() => { loadQuote() }, [loadQuote])
 
@@ -64,7 +67,7 @@ export default function QuoteDetailView() {
       const res = await apiFetch(`/api/quotes/${quote.id}`, { method: 'DELETE' })
       if (res.ok) {
         toast.success('Devis supprimé')
-        store.navigate('quotes')
+        navigate('quotes')
       } else {
         const d = await res.json()
         toast.error(d.error)
@@ -101,8 +104,8 @@ export default function QuoteDetailView() {
       if (res.ok) {
         const d = await res.json()
         toast.success('Devis converti en facture')
-        store.selectInvoice(d.invoice.id)
-        store.navigate('invoice-detail')
+        selectInvoice(d.invoice.id)
+        navigate('invoice-detail')
       } else {
         const d = await res.json()
         toast.error(d.error)
@@ -123,7 +126,7 @@ export default function QuoteDetailView() {
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => store.navigate('quotes')}>
+        <Button variant="ghost" size="icon" onClick={() => navigate('quotes')}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="flex-1">
@@ -133,7 +136,7 @@ export default function QuoteDetailView() {
           </Badge>
         </div>
         <div className="flex gap-2 flex-wrap">
-          <Button variant="outline" onClick={() => { store.selectQuote(quote.id); store.navigate('quote-form') }}>
+          <Button variant="outline" onClick={() => { selectQuote(quote.id); navigate('quote-form') }}>
             <Edit className="h-4 w-4 mr-1" /> Modifier
           </Button>
           {quote.status === 'draft' && (

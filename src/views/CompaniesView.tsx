@@ -9,7 +9,9 @@ import { Badge } from '@/components/ui/badge'
 import { useAppStore, apiFetch, type Company } from '@/lib/store'
 
 export default function CompaniesView() {
-  const store = useAppStore()
+  const companies = useAppStore(s => s.companies)
+  const navigate = useAppStore(s => s.navigate)
+  const selectCompany = useAppStore(s => s.selectCompany)
   const [loading, setLoading] = useState(true)
 
   const load = useCallback(async () => {
@@ -18,14 +20,14 @@ export default function CompaniesView() {
       const res = await apiFetch('/api/companies')
       if (res.ok) {
         const d = await res.json()
-        store.setCompanies(d.companies)
+        useAppStore.getState().setCompanies(d.companies)
       }
     } catch {
       toast.error('Erreur de chargement')
     } finally {
       setLoading(false)
     }
-  }, [store])
+  }, [])
 
   useEffect(() => { load() }, [load])
 
@@ -68,19 +70,19 @@ export default function CompaniesView() {
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold">Entreprises</h2>
-        <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => { store.selectCompany(null); store.navigate('company-form') }}>
+        <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => { selectCompany(null); navigate('company-form') }}>  
           <Plus className="h-4 w-4 mr-2" /> Nouvelle entreprise
         </Button>
       </div>
 
-      {store.companies.length === 0 ? (
+      {companies.length === 0 ? (
         <Card><CardContent className="text-center py-12">
           <Building2 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
           <p className="text-muted-foreground">Aucune entreprise enregistrée</p>
         </CardContent></Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {store.companies.map(c => (
+          {companies.map(c => (
             <Card key={c.id} className={c.primary ? 'border-emerald-300 dark:border-emerald-700' : ''}>
               <CardContent className="p-6 space-y-3">
                 <div className="flex items-start justify-between">
@@ -111,7 +113,7 @@ export default function CompaniesView() {
                   </p>
                 )}
                 <div className="flex gap-2 pt-2">
-                  <Button variant="outline" size="sm" className="flex-1" onClick={() => { store.selectCompany(c.id); store.navigate('company-form') }}>
+                  <Button variant="outline" size="sm" className="flex-1" onClick={() => { selectCompany(c.id); navigate('company-form') }}>
                     <Edit className="h-3.5 w-3.5 mr-1" /> Modifier
                   </Button>
                   {!c.primary && (

@@ -106,3 +106,25 @@ Stage Summary:
 - Full CRUD-ready state management with setters for every entity
 - 16 new view routes in the View union type
 - All selections and arrays properly cleared on logout for clean auth lifecycle
+---
+Task ID: 1
+Agent: Main Agent
+Task: Fix infinite re-render bug causing data not to display in lists
+
+Work Log:
+- Diagnosed the issue: API returns data correctly (confirmed 3 clients, 1 invoice in DB)
+- Found root cause: all views use `const store = useAppStore()` + `useCallback([store])` causing infinite loop
+- When `setClients(data)` changes store state → `useAppStore()` returns new ref → useCallback recreates → useEffect fires → setLoading(true) → skeleton replaces data → loop
+- Fixed page.tsx: all 11 components (Page, SidebarContent, MainLayout, Dashboard, Clients, ClientForm, Invoices, InvoiceForm, InvoiceDetail, Reminders, Settings)
+- Fixed all 14 external view files (QuotesView, ExpensesView, ProductsView, RecurringView, CompaniesView, CollaboratorsView, TemplatesView, WebhooksView, QuoteFormView, QuoteDetailView, ExpenseFormView, ProductFormView, RecurringFormView, CompanyFormView)
+- Pattern: `const store = useAppStore()` → individual selectors like `const clients = useAppStore(s => s.clients)`
+- Pattern: `store.setXxx(data)` in callbacks → `useAppStore.getState().setXxx(data)` with `useCallback([])`
+- Pattern: filter dependencies → useRef pattern
+- Build passes with zero errors
+
+Stage Summary:
+- Zero `const store = useAppStore()` remaining in codebase
+- Zero `useCallback([store` patterns remaining
+- Build compiles successfully
+- All data lists (clients, invoices, quotes, expenses, products, etc.) will now properly display after creation
+

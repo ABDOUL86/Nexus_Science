@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { useAppStore, apiFetch, type InvoiceTemplate } from '@/lib/store'
 
 export default function TemplatesView() {
-  const store = useAppStore()
+  const invoiceTemplates = useAppStore(s => s.invoiceTemplates)
   const [loading, setLoading] = useState(true)
   const [open, setOpen] = useState(false)
   const [editTemplate, setEditTemplate] = useState<InvoiceTemplate | null>(null)
@@ -31,14 +31,14 @@ export default function TemplatesView() {
       const res = await apiFetch('/api/templates')
       if (res.ok) {
         const d = await res.json()
-        store.setInvoiceTemplates(d.templates)
+        useAppStore.getState().setInvoiceTemplates(d.templates)
       }
     } catch {
       toast.error('Erreur de chargement')
     } finally {
       setLoading(false)
     }
-  }, [store])
+  }, [])
 
   useEffect(() => { load() }, [load])
 
@@ -123,14 +123,14 @@ export default function TemplatesView() {
         </Button>
       </div>
 
-      {store.invoiceTemplates.length === 0 ? (
+      {invoiceTemplates.length === 0 ? (
         <Card><CardContent className="text-center py-12">
           <Palette className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
           <p className="text-muted-foreground">Aucun modèle de facture</p>
         </CardContent></Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {store.invoiceTemplates.map(t => (
+          {invoiceTemplates.map(t => (
             <Card key={t.id} className={t.primary ? 'border-emerald-300 dark:border-emerald-700' : ''}>
               <CardContent className="p-6 space-y-3">
                 <div className="flex items-start justify-between">

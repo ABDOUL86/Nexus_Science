@@ -24,7 +24,9 @@ const frequencies = [
 ]
 
 export default function RecurringFormView() {
-  const store = useAppStore()
+  const selectedRecurringId = useAppStore(s => s.selectedRecurringId)
+  const clients = useAppStore(s => s.clients)
+  const navigate = useAppStore(s => s.navigate)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [label, setLabel] = useState('')
@@ -34,13 +36,13 @@ export default function RecurringFormView() {
   const [taxRate, setTaxRate] = useState(20)
   const [items, setItems] = useState<InvoiceItem[]>([{ ...emptyItem }])
   const [notes, setNotes] = useState('')
-  const isEdit = !!store.selectedRecurringId
+  const isEdit = !!selectedRecurringId
 
   const loadRecurring = useCallback(async () => {
-    if (!store.selectedRecurringId) return
+    if (!selectedRecurringId) return
     setLoading(true)
     try {
-      const res = await apiFetch(`/api/recurring/${store.selectedRecurringId}`)
+      const res = await apiFetch(`/api/recurring/${selectedRecurringId}`)
       if (res.ok) {
         const d = await res.json()
         const r: RecurringInvoice = d.recurringInvoice
@@ -57,18 +59,18 @@ export default function RecurringFormView() {
     } finally {
       setLoading(false)
     }
-  }, [store.selectedRecurringId])
+  }, [selectedRecurringId])
 
   const loadClients = useCallback(async () => {
-    if (store.clients.length > 0) return
+    if (useAppStore.getState().clients.length > 0) return
     try {
       const res = await apiFetch('/api/clients')
       if (res.ok) {
         const d = await res.json()
-        store.setClients(d.clients)
+        useAppStore.getState().setClients(d.clients)
       }
     } catch { /* ignore */ }
-  }, [store])
+  }, [])
 
   useEffect(() => { loadClients() }, [loadClients])
   useEffect(() => { loadRecurring() }, [loadRecurring])
@@ -97,11 +99,11 @@ export default function RecurringFormView() {
     try {
       const body = { clientId, label, items, taxRate, frequency, nextDate, notes }
       const res = isEdit
-        ? await apiFetch(`/api/recurring/${store.selectedRecurringId}`, { method: 'PUT', body: JSON.stringify(body) })
+        ? await apiFetch(`/api/recurring/${selectedRecurringId}`, { method: 'PUT', body: JSON.stringify(body) })
         : await apiFetch('/api/recurring', { method: 'POST', body: JSON.stringify(body) })
       if (res.ok) {
         toast.success(isEdit ? 'Facture récurrente modifiée' : 'Facture récurrente créée')
-        store.navigate('recurring')
+        navigate('recurring')
       } else {
         const d = await res.json()
         toast.error(d.error)
@@ -120,7 +122,7 @@ export default function RecurringFormView() {
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => store.navigate('recurring')}>
+        <Button variant="ghost" size="icon" onClick={() => navigate('recurring')}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h2 className="text-xl font-semibold">{isEdit ? 'Modifier la facture récurrente' : 'Nouvelle facture récurrente'}</h2>
@@ -137,7 +139,7 @@ export default function RecurringFormView() {
             <Select value={clientId} onValueChange={setClientId}>
               <SelectTrigger><SelectValue placeholder="Sélectionner un client" /></SelectTrigger>
               <SelectContent>
-                {store.clients.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -214,7 +216,7 @@ export default function RecurringFormView() {
       </CardContent></Card>
 
       <div className="flex justify-end gap-3">
-        <Button variant="outline" onClick={() => store.navigate('recurring')}>Annuler</Button>
+        <Button variant="outline" onClick={() => navigate('recurring')}>Annuler</Button>
         <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={handleSave} disabled={saving}>
           <Save className="h-4 w-4 mr-2" /> {saving ? 'Enregistrement...' : isEdit ? 'Modifier' : 'Créer'}
         </Button>

@@ -21,7 +21,7 @@ const availableEvents = [
 ]
 
 export default function WebhooksView() {
-  const store = useAppStore()
+  const webhooks = useAppStore(s => s.webhooks)
   const [loading, setLoading] = useState(true)
   const [open, setOpen] = useState(false)
   const [url, setUrl] = useState('')
@@ -34,14 +34,14 @@ export default function WebhooksView() {
       const res = await apiFetch('/api/webhooks')
       if (res.ok) {
         const d = await res.json()
-        store.setWebhooks(d.webhooks)
+        useAppStore.getState().setWebhooks(d.webhooks)
       }
     } catch {
       toast.error('Erreur de chargement')
     } finally {
       setLoading(false)
     }
-  }, [store])
+  }, [])
 
   useEffect(() => { load() }, [load])
 
@@ -139,7 +139,7 @@ export default function WebhooksView() {
       <Card><CardContent className="p-0">
         {loading ? (
           <div className="p-6 text-center text-muted-foreground">Chargement...</div>
-        ) : store.webhooks.length === 0 ? (
+        ) : webhooks.length === 0 ? (
           <div className="text-center py-12">
             <Webhook className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
             <p className="text-muted-foreground">Aucun webhook configuré</p>
@@ -152,7 +152,7 @@ export default function WebhooksView() {
             <TableHead className="hidden md:table-cell">Dernier déclenchement</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow></TableHeader><TableBody>
-            {store.webhooks.map(wh => {
+            {webhooks.map(wh => {
               const eventsList = parseEvents(wh.events)
               return (
                 <TableRow key={wh.id}>

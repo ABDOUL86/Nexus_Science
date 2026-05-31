@@ -26,7 +26,7 @@ const roleBadgeColors: Record<string, string> = {
 }
 
 export default function CollaboratorsView() {
-  const store = useAppStore()
+  const collaborators = useAppStore(s => s.collaborators)
   const [loading, setLoading] = useState(true)
   const [inviteOpen, setInviteOpen] = useState(false)
   const [inviteEmail, setInviteEmail] = useState('')
@@ -39,14 +39,14 @@ export default function CollaboratorsView() {
       const res = await apiFetch('/api/collaborators')
       if (res.ok) {
         const d = await res.json()
-        store.setCollaborators(d.collaborators)
+        useAppStore.getState().setCollaborators(d.collaborators)
       }
     } catch {
       toast.error('Erreur de chargement')
     } finally {
       setLoading(false)
     }
-  }, [store])
+  }, [])
 
   useEffect(() => { load() }, [load])
 
@@ -109,7 +109,7 @@ export default function CollaboratorsView() {
       <Card><CardContent className="p-0">
         {loading ? (
           <div className="p-6 text-center text-muted-foreground">Chargement...</div>
-        ) : store.collaborators.length === 0 ? (
+        ) : collaborators.length === 0 ? (
           <div className="text-center py-12">
             <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
             <p className="text-muted-foreground">Aucun collaborateur</p>
@@ -121,7 +121,7 @@ export default function CollaboratorsView() {
             <TableHead className="hidden sm:table-cell">Statut</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow></TableHeader><TableBody>
-            {store.collaborators.map(c => (
+            {collaborators.map(c => (
               <TableRow key={c.id}>
                 <TableCell className="font-medium">{c.email}</TableCell>
                 <TableCell>

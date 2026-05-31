@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { toast } from 'sonner'
 import { Plus, Search, Trash2, Receipt, DollarSign } from 'lucide-react'
@@ -30,26 +30,31 @@ const categoryBadgeVariant: Record<string, string> = {
 }
 
 export default function ExpensesView() {
-  const store = useAppStore()
+  const expenses = useAppStore(s => s.expenses)
+  const navigate = useAppStore(s => s.navigate)
+  const selectExpense = useAppStore(s => s.selectExpense)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [categoryFilter, setCategoryFilter] = useState('all')
+  const categoryFilterRef = useRef(categoryFilter)
+  categoryFilterRef.current = categoryFilter
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const url = categoryFilter === 'all' ? '/api/expenses' : `/api/expenses?category=${categoryFilter}`
+      const cat = categoryFilterRef.current
+      const url = cat === 'all' ? '/api/expenses' : `/api/expenses?category=${cat}`
       const res = await apiFetch(url)
       if (res.ok) {
         const d = await res.json()
-        store.setExpenses(d.expenses)
+        useAppStore.getState().setExpenses(d.expenses)
       }
     } catch {
       toast.error('Erreur de chargement des dépenses')
     } finally {
       setLoading(false)
     }
-  }, [store, categoryFilter])
+  }, [])
 
   useEffect(() => { load() }, [load])
 
@@ -70,14 +75,14 @@ export default function ExpensesView() {
   }
 
   const now = new Date()
-  const monthlyTotal = store.expenses
+  const monthlyTotal = expenses
     .filter(e => {
       const d = new Date(e.date)
       return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
     })
     .reduce((sum, e) => sum + e.amount, 0)
 
-  const filtered = store.expenses.filter(e =>
+  const filtered = expenses.filter(e =>
     e.title.toLowerCase().includes(search.toLowerCase()) ||
     e.description?.toLowerCase().includes(search.toLowerCase())
   )
@@ -116,7 +121,7 @@ export default function ExpensesView() {
             ))}
           </div>
         </div>
-        <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => { store.selectExpense(null); store.navigate('expense-form') }}>
+        <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => { selectExpense(null); navigate('expense-form') }}>  
           <Plus className="h-4 w-4 mr-2" /> Nouvelle dépense
         </Button>
       </div>
@@ -150,7 +155,7 @@ export default function ExpensesView() {
                 <TableCell className="hidden md:table-cell">{e.date}</TableCell>
                 <TableCell className="hidden lg:table-cell text-muted-foreground max-w-48 truncate">{e.description || '-'}</TableCell>
                 <TableCell className="text-right">
-                  <Button variant="ghost" size="icon" onClick={() => { store.selectExpense(e.id); store.navigate('expense-form') }}>
+                  <Button variant="ghost" size="icon" onClick={() => { selectExpense(e.id); navigate('expense-form') }}>
                     <Receipt className="h-4 w-4" />
                   </Button>
                   <Button variant="ghost" size="icon" onClick={() => handleDelete(e.id)}>

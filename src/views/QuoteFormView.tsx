@@ -18,7 +18,10 @@ const taxRates = [20, 10, 5.5, 2.1]
 const emptyItem: InvoiceItem = { description: '', quantity: 1, unitPrice: 0 }
 
 export default function QuoteFormView() {
-  const store = useAppStore()
+  const selectedQuoteId = useAppStore(s => s.selectedQuoteId)
+  const clients = useAppStore(s => s.clients)
+  const products = useAppStore(s => s.products)
+  const navigate = useAppStore(s => s.navigate)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [clientId, setClientId] = useState('')
@@ -29,13 +32,13 @@ export default function QuoteFormView() {
   const [notes, setNotes] = useState('')
   const [catalogOpen, setCatalogOpen] = useState(false)
   const [catalogSearch, setCatalogSearch] = useState('')
-  const isEdit = !!store.selectedQuoteId
+  const isEdit = !!selectedQuoteId
 
   const loadQuote = useCallback(async () => {
-    if (!store.selectedQuoteId) return
+    if (!selectedQuoteId) return
     setLoading(true)
     try {
-      const res = await apiFetch(`/api/quotes/${store.selectedQuoteId}`)
+      const res = await apiFetch(`/api/quotes/${selectedQuoteId}`)
       if (res.ok) {
         const d = await res.json()
         const q: Quote = d.quote
@@ -51,29 +54,29 @@ export default function QuoteFormView() {
     } finally {
       setLoading(false)
     }
-  }, [store.selectedQuoteId])
+  }, [selectedQuoteId])
 
   const loadClients = useCallback(async () => {
-    if (store.clients.length > 0) return
+    if (useAppStore.getState().clients.length > 0) return
     try {
       const res = await apiFetch('/api/clients')
       if (res.ok) {
         const d = await res.json()
-        store.setClients(d.clients)
+        useAppStore.getState().setClients(d.clients)
       }
     } catch { /* ignore */ }
-  }, [store])
+  }, [])
 
   const loadProducts = useCallback(async () => {
-    if (store.products.length > 0) return
+    if (useAppStore.getState().products.length > 0) return
     try {
       const res = await apiFetch('/api/products')
       if (res.ok) {
         const d = await res.json()
-        store.setProducts(d.products)
+        useAppStore.getState().setProducts(d.products)
       }
     } catch { /* ignore */ }
-  }, [store])
+  }, [])
 
   useEffect(() => {
     loadClients()
@@ -123,11 +126,11 @@ export default function QuoteFormView() {
     try {
       const body = { clientId, issueDate, validUntil, items, taxRate, notes }
       const res = isEdit
-        ? await apiFetch(`/api/quotes/${store.selectedQuoteId}`, { method: 'PUT', body: JSON.stringify(body) })
+        ? await apiFetch(`/api/quotes/${selectedQuoteId}`, { method: 'PUT', body: JSON.stringify(body) })
         : await apiFetch('/api/quotes', { method: 'POST', body: JSON.stringify(body) })
       if (res.ok) {
         toast.success(isEdit ? 'Devis modifié' : 'Devis créé')
-        store.navigate('quotes')
+        navigate('quotes')
       } else {
         const d = await res.json()
         toast.error(d.error)
@@ -139,7 +142,7 @@ export default function QuoteFormView() {
     }
   }
 
-  const filteredProducts = store.products.filter(p =>
+  const filteredProducts = products.filter(p =>
     p.name.toLowerCase().includes(catalogSearch.toLowerCase())
   )
 
@@ -150,7 +153,7 @@ export default function QuoteFormView() {
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => store.navigate('quotes')}>
+        <Button variant="ghost" size="icon" onClick={() => navigate('quotes')}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h2 className="text-xl font-semibold">{isEdit ? 'Modifier le devis' : 'Nouveau devis'}</h2>
@@ -163,7 +166,7 @@ export default function QuoteFormView() {
             <Select value={clientId} onValueChange={setClientId}>
               <SelectTrigger><SelectValue placeholder="Sélectionner un client" /></SelectTrigger>
               <SelectContent>
-                {store.clients.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -240,7 +243,7 @@ export default function QuoteFormView() {
       </CardContent></Card>
 
       <div className="flex justify-end gap-3">
-        <Button variant="outline" onClick={() => store.navigate('quotes')}>Annuler</Button>
+        <Button variant="outline" onClick={() => navigate('quotes')}>Annuler</Button>
         <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={handleSave} disabled={saving}>
           <Save className="h-4 w-4 mr-2" /> {saving ? 'Enregistrement...' : isEdit ? 'Modifier' : 'Créer le devis'}
         </Button>

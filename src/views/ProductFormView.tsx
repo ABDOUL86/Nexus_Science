@@ -3,9 +3,9 @@ import { useEffect } from 'react'
 import { useAppStore } from '@/lib/store'
 
 export default function ProductFormView() {
-  const store = useAppStore()
+  const navigate = useAppStore(s => s.navigate)
   useEffect(() => {
-    store.navigate('products')
-  }, [store])
+    navigate('products')
+  }, [navigate])
   return null
 }

@@ -11,7 +11,8 @@ import { Switch } from '@/components/ui/switch'
 import { useAppStore, apiFetch, type Company } from '@/lib/store'
 
 export default function CompanyFormView() {
-  const store = useAppStore()
+  const selectedCompanyId = useAppStore(s => s.selectedCompanyId)
+  const navigate = useAppStore(s => s.navigate)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [name, setName] = useState('')
@@ -23,13 +24,13 @@ export default function CompanyFormView() {
   const [zipCode, setZipCode] = useState('')
   const [country, setCountry] = useState('France')
   const [primary, setPrimary] = useState(false)
-  const isEdit = !!store.selectedCompanyId
+  const isEdit = !!selectedCompanyId
 
   const loadCompany = useCallback(async () => {
-    if (!store.selectedCompanyId) return
+    if (!selectedCompanyId) return
     setLoading(true)
     try {
-      const res = await apiFetch(`/api/companies/${store.selectedCompanyId}`)
+      const res = await apiFetch(`/api/companies/${selectedCompanyId}`)
       if (res.ok) {
         const d = await res.json()
         const c: Company = d.company
@@ -48,7 +49,7 @@ export default function CompanyFormView() {
     } finally {
       setLoading(false)
     }
-  }, [store.selectedCompanyId])
+  }, [selectedCompanyId])
 
   useEffect(() => { loadCompany() }, [loadCompany])
 
@@ -59,11 +60,11 @@ export default function CompanyFormView() {
     try {
       const body = { name, siret: siret || null, email: email || null, phone: phone || null, address: address || null, city: city || null, zipCode: zipCode || null, country, primary }
       const res = isEdit
-        ? await apiFetch(`/api/companies/${store.selectedCompanyId}`, { method: 'PUT', body: JSON.stringify(body) })
+        ? await apiFetch(`/api/companies/${selectedCompanyId}`, { method: 'PUT', body: JSON.stringify(body) })
         : await apiFetch('/api/companies', { method: 'POST', body: JSON.stringify(body) })
       if (res.ok) {
         toast.success(isEdit ? 'Entreprise modifiée' : 'Entreprise créée')
-        store.navigate('companies')
+        navigate('companies')
       } else {
         const d = await res.json()
         toast.error(d.error)
@@ -82,7 +83,7 @@ export default function CompanyFormView() {
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => store.navigate('companies')}>
+        <Button variant="ghost" size="icon" onClick={() => navigate('companies')}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h2 className="text-xl font-semibold">{isEdit ? 'Modifier l\'entreprise' : 'Nouvelle entreprise'}</h2>
@@ -132,7 +133,7 @@ export default function CompanyFormView() {
       </CardContent></Card>
 
       <div className="flex justify-end gap-3">
-        <Button variant="outline" onClick={() => store.navigate('companies')}>Annuler</Button>
+        <Button variant="outline" onClick={() => navigate('companies')}>Annuler</Button>
         <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={handleSave} disabled={saving}>
           <Save className="h-4 w-4 mr-2" /> {saving ? 'Enregistrement...' : isEdit ? 'Modifier' : 'Créer'}
         </Button>

@@ -159,7 +159,8 @@ const reminderColor = (t: string) => {
 
 // ─── Page ───────────────────────────────────────────────────────────
 export default function Page() {
-  const store = useAppStore()
+  const currentView = useAppStore(s => s.currentView)
+  const user = useAppStore(s => s.user)
   const [mounted, setMounted] = useState(false)
 
   // Use requestAnimationFrame to avoid lint error about setState in effect
@@ -168,8 +169,8 @@ export default function Page() {
       setMounted(true)
     })
     // Check stored session
-    if (store.user) {
-      store.navigate('dashboard')
+    if (useAppStore.getState().user) {
+      useAppStore.getState().navigate('dashboard')
     }
   }, [])
 
@@ -188,10 +189,10 @@ export default function Page() {
 
   return (
     <AnimatePresence mode="wait">
-      {store.currentView === 'landing' && <LandingPage key="landing" />}
-      {store.currentView === 'login' && <LoginPage key="login" />}
-      {store.currentView === 'register' && <RegisterPage key="register" />}
-      {!['landing', 'login', 'register'].includes(store.currentView) && store.user && (
+      {currentView === 'landing' && <LandingPage key="landing" />}
+      {currentView === 'login' && <LoginPage key="login" />}
+      {currentView === 'register' && <RegisterPage key="register" />}
+      {!['landing', 'login', 'register'].includes(currentView) && user && (
         <MainLayout key="main" />
       )}
     </AnimatePresence>
@@ -704,7 +705,9 @@ const navItemsDef = [
 ]
 
 function SidebarContent({ onClose }: { onClose?: () => void }) {
-  const store = useAppStore()
+  const currentView = useAppStore(s => s.currentView)
+  const navigate = useAppStore(s => s.navigate)
+  const logout = useAppStore(s => s.logout)
 
   return (
     <div className="flex flex-col h-full">
@@ -724,11 +727,11 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
           <button
             key={item.view}
             onClick={() => {
-              store.navigate(item.view)
+              navigate(item.view)
               onClose?.()
             }}
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-              store.currentView === item.view
+              currentView === item.view
                 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             }`}
@@ -742,7 +745,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
       <div className="p-3">
         <button
           onClick={() => {
-            store.logout()
+            logout()
             onClose?.()
           }}
           className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 transition-colors"
@@ -757,7 +760,8 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
 
 // ─── Main Layout ────────────────────────────────────────────────────
 function MainLayout() {
-  const store = useAppStore()
+  const currentView = useAppStore(s => s.currentView)
+  const user = useAppStore(s => s.user)
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   const closeSidebar = useCallback(() => setSidebarOpen(false), [])
@@ -790,19 +794,19 @@ function MainLayout() {
               <Menu className="h-5 w-5" />
             </Button>
             <h1 className="text-lg font-semibold">
-              {navItemsDef.find((n) => n.view === store.currentView)?.label || 'Tableau de bord'}
+              {navItemsDef.find((n) => n.view === currentView)?.label || 'Tableau de bord'}
             </h1>
           </div>
           <div className="flex items-center gap-3">
             <div className="hidden sm:block text-right">
-              <p className="text-sm font-medium">{store.user?.name}</p>
-              {store.user?.company && (
-                <p className="text-xs text-muted-foreground">{store.user.company}</p>
+              <p className="text-sm font-medium">{user?.name}</p>
+              {user?.company && (
+                <p className="text-xs text-muted-foreground">{user.company}</p>
               )}
             </div>
             <div className="h-9 w-9 rounded-full bg-emerald-100 flex items-center justify-center">
               <span className="text-sm font-semibold text-emerald-700">
-                {store.user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                {user?.name?.charAt(0)?.toUpperCase() || 'U'}
               </span>
             </div>
           </div>
@@ -811,28 +815,28 @@ function MainLayout() {
         {/* Page Content */}
         <main className="flex-1 p-4 md:p-6">
           <AnimatePresence mode="wait">
-            {store.currentView === 'dashboard' && <DashboardView key="dash" />}
-            {store.currentView === 'clients' && <ClientsView key="clients" />}
-            {store.currentView === 'client-form' && <ClientFormView key="cf" />}
-            {store.currentView === 'invoices' && <InvoicesView key="inv" />}
-            {store.currentView === 'invoice-form' && <InvoiceFormView key="if" />}
-            {store.currentView === 'invoice-detail' && <InvoiceDetailView key="id" />}
-            {store.currentView === 'quotes' && <QuotesView key="quotes" />}
-            {store.currentView === 'quote-form' && <QuoteFormView key="qf" />}
-            {store.currentView === 'quote-detail' && <QuoteDetailView key="qd" />}
-            {store.currentView === 'expenses' && <ExpensesView key="exp" />}
-            {store.currentView === 'expense-form' && <ExpenseFormView key="ef" />}
-            {store.currentView === 'products' && <ProductsView key="prod" />}
-            {store.currentView === 'product-form' && <ProductFormView key="pf" />}
-            {store.currentView === 'recurring' && <RecurringView key="rec" />}
-            {store.currentView === 'recurring-form' && <RecurringFormView key="rf" />}
-            {store.currentView === 'reminders' && <RemindersView key="rem" />}
-            {store.currentView === 'companies' && <CompaniesView key="comp" />}
-            {store.currentView === 'company-form' && <CompanyFormView key="cf2" />}
-            {store.currentView === 'collaborators' && <CollaboratorsView key="coll" />}
-            {store.currentView === 'templates' && <TemplatesView key="tpl" />}
-            {store.currentView === 'webhooks' && <WebhooksView key="wh" />}
-            {store.currentView === 'settings' && <SettingsView key="set" />}
+            {currentView === 'dashboard' && <DashboardView key="dash" />}
+            {currentView === 'clients' && <ClientsView key="clients" />}
+            {currentView === 'client-form' && <ClientFormView key="cf" />}
+            {currentView === 'invoices' && <InvoicesView key="inv" />}
+            {currentView === 'invoice-form' && <InvoiceFormView key="if" />}
+            {currentView === 'invoice-detail' && <InvoiceDetailView key="id" />}
+            {currentView === 'quotes' && <QuotesView key="quotes" />}
+            {currentView === 'quote-form' && <QuoteFormView key="qf" />}
+            {currentView === 'quote-detail' && <QuoteDetailView key="qd" />}
+            {currentView === 'expenses' && <ExpensesView key="exp" />}
+            {currentView === 'expense-form' && <ExpenseFormView key="ef" />}
+            {currentView === 'products' && <ProductsView key="prod" />}
+            {currentView === 'product-form' && <ProductFormView key="pf" />}
+            {currentView === 'recurring' && <RecurringView key="rec" />}
+            {currentView === 'recurring-form' && <RecurringFormView key="rf" />}
+            {currentView === 'reminders' && <RemindersView key="rem" />}
+            {currentView === 'companies' && <CompaniesView key="comp" />}
+            {currentView === 'company-form' && <CompanyFormView key="cf2" />}
+            {currentView === 'collaborators' && <CollaboratorsView key="coll" />}
+            {currentView === 'templates' && <TemplatesView key="tpl" />}
+            {currentView === 'webhooks' && <WebhooksView key="wh" />}
+            {currentView === 'settings' && <SettingsView key="set" />}
           </AnimatePresence>
         </main>
       </div>
@@ -842,7 +846,12 @@ function MainLayout() {
 
 // ─── Dashboard View ───────────────────────────────────────────────────
 function DashboardView() {
-  const store = useAppStore()
+  const stats = useAppStore(s => s.stats)
+  const navigate = useAppStore(s => s.navigate)
+  const selectInvoice = useAppStore(s => s.selectInvoice)
+  const selectClient = useAppStore(s => s.selectClient)
+  const selectQuote = useAppStore(s => s.selectQuote)
+  const selectExpense = useAppStore(s => s.selectExpense)
   const [statsLoading, setStatsLoading] = useState(true)
 
   const loadStats = useCallback(async () => {
@@ -851,14 +860,14 @@ function DashboardView() {
       const res = await apiFetch('/api/stats')
       if (res.ok) {
         const data = await res.json()
-        store.setStats(data)
+        useAppStore.getState().setStats(data)
       }
     } catch {
       toast.error('Erreur de chargement des statistiques')
     } finally {
       setStatsLoading(false)
     }
-  }, [store])
+  }, [])
 
   useEffect(() => {
     loadStats()
@@ -867,37 +876,37 @@ function DashboardView() {
   const kpis = [
     {
       label: "Chiffre d'affaires total",
-      value: fmt(store.stats?.totalRevenue || 0),
+      value: fmt(stats?.totalRevenue || 0),
       icon: Euro,
       color: 'text-emerald-600 bg-emerald-50',
     },
     {
       label: 'Factures en attente',
-      value: fmt(store.stats?.pendingAmount || 0),
+      value: fmt(stats?.pendingAmount || 0),
       icon: Clock,
       color: 'text-amber-600 bg-amber-50',
     },
     {
       label: 'Factures en retard',
-      value: String(store.stats?.overdueCount || 0),
+      value: String(stats?.overdueCount || 0),
       icon: AlertTriangle,
       color: 'text-red-600 bg-red-50',
     },
     {
       label: 'Nombre de clients',
-      value: String(store.stats?.totalClients || 0),
+      value: String(stats?.totalClients || 0),
       icon: UserCheck,
       color: 'text-sky-600 bg-sky-50',
     },
     {
       label: 'Devis en attente',
-      value: String(store.stats?.quotesPending || 0),
+      value: String(stats?.quotesPending || 0),
       icon: ClipboardList,
       color: 'text-violet-600 bg-violet-50',
     },
     {
       label: 'Dépenses du mois',
-      value: fmt(store.stats?.totalExpenses || 0),
+      value: fmt(stats?.totalExpenses || 0),
       icon: Receipt,
       color: 'text-orange-600 bg-orange-50',
     },
@@ -946,7 +955,7 @@ function DashboardView() {
               <Skeleton className="h-64 w-full" />
             ) : (
               <ResponsiveContainer width="100%" height={280}>
-                <BarChart data={store.stats?.monthlyRevenue || []}>
+                <BarChart data={stats?.monthlyRevenue || []}>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                   <XAxis dataKey="month" fontSize={12} className="text-muted-foreground" />
                   <YAxis fontSize={12} className="text-muted-foreground" />
@@ -973,8 +982,8 @@ function DashboardView() {
             <Button
               className="w-full justify-start bg-emerald-600 hover:bg-emerald-700 text-white"
               onClick={() => {
-                store.selectInvoice(null)
-                store.navigate('invoice-form')
+                selectInvoice(null)
+                navigate('invoice-form')
               }}
             >
               <Plus className="h-4 w-4 mr-2" />
@@ -984,8 +993,8 @@ function DashboardView() {
               className="w-full justify-start"
               variant="outline"
               onClick={() => {
-                store.selectClient(null)
-                store.navigate('client-form')
+                selectClient(null)
+                navigate('client-form')
               }}
             >
               <Plus className="h-4 w-4 mr-2" />
@@ -995,8 +1004,8 @@ function DashboardView() {
               className="w-full justify-start"
               variant="outline"
               onClick={() => {
-                store.selectQuote(null)
-                store.navigate('quote-form')
+                selectQuote(null)
+                navigate('quote-form')
               }}
             >
               <Plus className="h-4 w-4 mr-2" />
@@ -1006,8 +1015,8 @@ function DashboardView() {
               className="w-full justify-start"
               variant="outline"
               onClick={() => {
-                store.selectExpense(null)
-                store.navigate('expense-form')
+                selectExpense(null)
+                navigate('expense-form')
               }}
             >
               <Plus className="h-4 w-4 mr-2" />
@@ -1016,7 +1025,7 @@ function DashboardView() {
             <Button
               className="w-full justify-start"
               variant="outline"
-              onClick={() => store.navigate('reminders')}
+              onClick={() => navigate('reminders')}
             >
               <Bell className="h-4 w-4 mr-2" />
               Voir les relances
@@ -1035,7 +1044,7 @@ function DashboardView() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => store.navigate('invoices')}
+            onClick={() => navigate('invoices')}
           >
             Voir tout
             <ChevronRight className="h-4 w-4 ml-1" />
@@ -1048,7 +1057,7 @@ function DashboardView() {
                 <Skeleton key={i} className="h-12 w-full" />
               ))}
             </div>
-          ) : store.stats?.recentInvoices?.length === 0 ? (
+          ) : stats?.recentInvoices?.length === 0 ? (
             <p className="text-muted-foreground text-center py-8">
               Aucune facture pour le moment
             </p>
@@ -1064,13 +1073,13 @@ function DashboardView() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {store.stats?.recentInvoices?.map((inv) => (
+                  {stats?.recentInvoices?.map((inv) => (
                     <TableRow
                       key={inv.id}
                       className="cursor-pointer hover:bg-muted/50"
                       onClick={() => {
-                        store.selectInvoice(inv.id)
-                        store.navigate('invoice-detail')
+                        selectInvoice(inv.id)
+                        navigate('invoice-detail')
                       }}
                     >
                       <TableCell className="font-medium">{inv.number}</TableCell>
@@ -1095,7 +1104,9 @@ function DashboardView() {
 
 // ─── Clients View ─────────────────────────────────────────────────────
 function ClientsView() {
-  const store = useAppStore()
+  const clients = useAppStore(s => s.clients)
+  const navigate = useAppStore(s => s.navigate)
+  const selectClient = useAppStore(s => s.selectClient)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
 
@@ -1105,20 +1116,20 @@ function ClientsView() {
       const res = await apiFetch('/api/clients')
       if (res.ok) {
         const data = await res.json()
-        store.setClients(data.clients)
+        useAppStore.getState().setClients(data.clients)
       }
     } catch {
       toast.error('Erreur de chargement des clients')
     } finally {
       setLoading(false)
     }
-  }, [store])
+  }, [])
 
   useEffect(() => {
     loadClients()
   }, [loadClients])
 
-  const filteredClients = store.clients.filter(
+  const filteredClients = clients.filter(
     (c) =>
       c.name.toLowerCase().includes(search.toLowerCase()) ||
       c.email?.toLowerCase().includes(search.toLowerCase()) ||
@@ -1156,8 +1167,8 @@ function ClientsView() {
         <Button
           className="bg-emerald-600 hover:bg-emerald-700 text-white"
           onClick={() => {
-            store.selectClient(null)
-            store.navigate('client-form')
+            selectClient(null)
+            navigate('client-form')
           }}
         >
           <Plus className="h-4 w-4 mr-2" />
@@ -1209,8 +1220,8 @@ function ClientsView() {
                             variant="ghost"
                             size="icon"
                             onClick={() => {
-                              store.selectClient(client.id)
-                              store.navigate('client-form')
+                              selectClient(client.id)
+                              navigate('client-form')
                             }}
                           >
                             <Edit className="h-4 w-4" />
@@ -1235,7 +1246,9 @@ function ClientsView() {
 
 // ─── Client Form View ────────────────────────────────────────────────
 function ClientFormView() {
-  const store = useAppStore()
+  const selectedClientId = useAppStore(s => s.selectedClientId)
+  const clients = useAppStore(s => s.clients)
+  const navigate = useAppStore(s => s.navigate)
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState({
     name: '',
@@ -1248,9 +1261,9 @@ function ClientFormView() {
     notes: '',
   })
 
-  const isEditing = !!store.selectedClientId
-  const editingClient = store.selectedClientId
-    ? store.clients.find((c) => c.id === store.selectedClientId)
+  const isEditing = !!selectedClientId
+  const editingClient = selectedClientId
+    ? clients.find((c) => c.id === selectedClientId)
     : null
 
   useEffect(() => {
@@ -1277,7 +1290,7 @@ function ClientFormView() {
     setLoading(true)
     try {
       if (isEditing) {
-        const res = await apiFetch(`/api/clients/${store.selectedClientId}`, {
+        const res = await apiFetch(`/api/clients/${selectedClientId}`, {
           method: 'PUT',
           body: JSON.stringify(form),
         })
@@ -1297,7 +1310,7 @@ function ClientFormView() {
           throw new Error(d.error)
         }
       }
-      store.navigate('clients')
+      navigate('clients')
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Erreur')
     } finally {
@@ -1411,7 +1424,7 @@ function ClientFormView() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => store.navigate('clients')}
+                onClick={() => navigate('clients')}
               >
                 Annuler
               </Button>
@@ -1425,32 +1438,37 @@ function ClientFormView() {
 
 // ─── Invoices View ───────────────────────────────────────────────────
 function InvoicesView() {
-  const store = useAppStore()
+  const invoices = useAppStore(s => s.invoices)
+  const navigate = useAppStore(s => s.navigate)
+  const selectInvoice = useAppStore(s => s.selectInvoice)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [loading, setLoading] = useState(true)
+  const statusFilterRef = useRef(statusFilter)
+  statusFilterRef.current = statusFilter
 
   const loadInvoices = useCallback(async () => {
     setLoading(true)
     try {
-      const url = statusFilter !== 'all' ? `/api/invoices?status=${statusFilter}` : '/api/invoices'
+      const filter = statusFilterRef.current
+      const url = filter !== 'all' ? `/api/invoices?status=${filter}` : '/api/invoices'
       const res = await apiFetch(url)
       if (res.ok) {
         const data = await res.json()
-        store.setInvoices(data.invoices)
+        useAppStore.getState().setInvoices(data.invoices)
       }
     } catch {
       toast.error('Erreur de chargement des factures')
     } finally {
       setLoading(false)
     }
-  }, [store, statusFilter])
+  }, [])
 
   useEffect(() => {
     loadInvoices()
   }, [loadInvoices])
 
-  const filtered = store.invoices.filter(
+  const filtered = invoices.filter(
     (inv) =>
       inv.number.toLowerCase().includes(search.toLowerCase()) ||
       inv.client?.name?.toLowerCase().includes(search.toLowerCase())
@@ -1507,8 +1525,8 @@ function InvoicesView() {
         <Button
           className="bg-emerald-600 hover:bg-emerald-700 text-white"
           onClick={() => {
-            store.selectInvoice(null)
-            store.navigate('invoice-form')
+            selectInvoice(null)
+            navigate('invoice-form')
           }}
         >
           <Plus className="h-4 w-4 mr-2" />
@@ -1549,8 +1567,8 @@ function InvoicesView() {
                       key={inv.id}
                       className="cursor-pointer hover:bg-muted/50"
                       onClick={() => {
-                        store.selectInvoice(inv.id)
-                        store.navigate('invoice-detail')
+                        selectInvoice(inv.id)
+                        navigate('invoice-detail')
                       }}
                     >
                       <TableCell className="font-medium">{inv.number}</TableCell>
@@ -1570,8 +1588,8 @@ function InvoicesView() {
                             size="icon"
                             onClick={(e) => {
                               e.stopPropagation()
-                              store.selectInvoice(inv.id)
-                              store.navigate('invoice-detail')
+                              selectInvoice(inv.id)
+                              navigate('invoice-detail')
                             }}
                           >
                             <Eye className="h-4 w-4" />
@@ -1596,7 +1614,10 @@ function InvoicesView() {
 
 // ─── Invoice Form View ───────────────────────────────────────────────
 function InvoiceFormView() {
-  const store = useAppStore()
+  const clients = useAppStore(s => s.clients)
+  const invoices = useAppStore(s => s.invoices)
+  const selectedInvoiceId = useAppStore(s => s.selectedInvoiceId)
+  const navigate = useAppStore(s => s.navigate)
   const [loading, setLoading] = useState(false)
   const [clientsLoading, setClientsLoading] = useState(true)
   const [items, setItems] = useState<InvoiceItem[]>([
@@ -1611,9 +1632,9 @@ function InvoiceFormView() {
     notes: '',
   })
 
-  const isEditing = !!store.selectedInvoiceId
-  const editingInvoice = store.selectedInvoiceId
-    ? store.invoices.find((inv) => inv.id === store.selectedInvoiceId)
+  const isEditing = !!selectedInvoiceId
+  const editingInvoice = selectedInvoiceId
+    ? invoices.find((inv) => inv.id === selectedInvoiceId)
     : null
 
   // Load clients for dropdown
@@ -1624,7 +1645,7 @@ function InvoiceFormView() {
         const res = await apiFetch('/api/clients')
         if (res.ok) {
           const data = await res.json()
-          store.setClients(data.clients)
+          useAppStore.getState().setClients(data.clients)
         }
       } catch {
         // silent
@@ -1633,7 +1654,7 @@ function InvoiceFormView() {
       }
     }
     loadClients()
-  }, [store])
+  }, [])
 
   // Populate form if editing
   useEffect(() => {
@@ -1687,7 +1708,7 @@ function InvoiceFormView() {
       }
 
       if (isEditing) {
-        const res = await apiFetch(`/api/invoices/${store.selectedInvoiceId}`, {
+        const res = await apiFetch(`/api/invoices/${selectedInvoiceId}`, {
           method: 'PUT',
           body: JSON.stringify(body),
         })
@@ -1707,7 +1728,7 @@ function InvoiceFormView() {
           throw new Error(d.error)
         }
       }
-      store.navigate('invoices')
+      navigate('invoices')
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Erreur')
     } finally {
@@ -1738,7 +1759,7 @@ function InvoiceFormView() {
                     <SelectValue placeholder="Sélectionner..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {store.clients.map((c) => (
+                    {clients.map((c) => (
                       <SelectItem key={c.id} value={c.id}>
                         {c.name}
                       </SelectItem>
@@ -1896,7 +1917,7 @@ function InvoiceFormView() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => store.navigate('invoices')}
+                onClick={() => navigate('invoices')}
               >
                 Annuler
               </Button>
@@ -1910,16 +1931,19 @@ function InvoiceFormView() {
 
 // ─── Invoice Detail View ────────────────────────────────────────────
 function InvoiceDetailView() {
-  const store = useAppStore()
+  const selectedInvoiceId = useAppStore(s => s.selectedInvoiceId)
+  const navigate = useAppStore(s => s.navigate)
+  const selectInvoice = useAppStore(s => s.selectInvoice)
+  const user = useAppStore(s => s.user)
   const [invoice, setInvoice] = useState<Invoice | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const load = async () => {
-      if (!store.selectedInvoiceId) return
+      if (!selectedInvoiceId) return
       setLoading(true)
       try {
-        const res = await apiFetch(`/api/invoices/${store.selectedInvoiceId}`)
+        const res = await apiFetch(`/api/invoices/${selectedInvoiceId}`)
         if (res.ok) {
           const data = await res.json()
           setInvoice(data.invoice)
@@ -1931,7 +1955,7 @@ function InvoiceDetailView() {
       }
     }
     load()
-  }, [store.selectedInvoiceId])
+  }, [selectedInvoiceId])
 
   const handleSend = async () => {
     if (!invoice) return
@@ -1988,7 +2012,7 @@ function InvoiceDetailView() {
       })
       if (res.ok) {
         toast.success('Facture dupliquée')
-        store.navigate('invoices')
+        navigate('invoices')
       }
     } catch {
       toast.error('Erreur de duplication')
@@ -2001,7 +2025,7 @@ function InvoiceDetailView() {
       const res = await apiFetch(`/api/invoices/${invoice.id}`, { method: 'DELETE' })
       if (res.ok) {
         toast.success('Facture supprimée')
-        store.navigate('invoices')
+        navigate('invoices')
       }
     } catch {
       toast.error('Erreur de suppression')
@@ -2063,8 +2087,8 @@ function InvoiceDetailView() {
         <Button
           variant="outline"
           onClick={() => {
-            store.selectInvoice(invoice.id)
-            store.navigate('invoice-form')
+            selectInvoice(invoice.id)
+            navigate('invoice-form')
           }}
         >
           <Edit className="h-4 w-4 mr-2" />
@@ -2100,7 +2124,7 @@ function InvoiceDetailView() {
           Telecharger PDF
         </Button>
         <DeleteConfirmDialog onConfirm={handleDelete} label="cette facture" />
-        <Button variant="ghost" onClick={() => store.navigate('invoices')}>
+        <Button variant="ghost" onClick={() => navigate('invoices')}>
           Retour
         </Button>
       </div>
@@ -2131,13 +2155,13 @@ function InvoiceDetailView() {
                 <span className="text-xl font-bold text-emerald-700">FacturaFlow</span>
               </div>
               <div className="text-sm text-muted-foreground space-y-1">
-                {store.user?.company && <p className="font-medium">{store.user.company}</p>}
-                <p>{store.user?.name}</p>
-                {store.user?.address && <p>{store.user.address}</p>}
-                {(store.user?.zipCode || store.user?.city) && (
-                  <p>{store.user.zipCode} {store.user.city}</p>
+                {user?.company && <p className="font-medium">{user.company}</p>}
+                <p>{user?.name}</p>
+                {user?.address && <p>{user.address}</p>}
+                {(user?.zipCode || user?.city) && (
+                  <p>{user.zipCode} {user.city}</p>
                 )}
-                {store.user?.siret && <p>SIRET : {store.user.siret}</p>}
+                {user?.siret && <p>SIRET : {user.siret}</p>}
               </div>
             </div>
             <div className="text-right">
@@ -2265,7 +2289,8 @@ function InvoiceDetailView() {
 
 // ─── Reminders View ──────────────────────────────────────────────────
 function RemindersView() {
-  const store = useAppStore()
+  const navigate = useAppStore(s => s.navigate)
+  const selectInvoice = useAppStore(s => s.selectInvoice)
   const [reminders, setReminders] = useState<
     { id: string; invoiceId: string; type: string; message: string | null; sentAt: string; status: string; invoice: Invoice }[]
   >([])
@@ -2427,8 +2452,8 @@ function RemindersView() {
                   key={r.id}
                   className="p-4 hover:bg-muted/30 transition-colors cursor-pointer"
                   onClick={() => {
-                    store.selectInvoice(r.invoiceId)
-                    store.navigate('invoice-detail')
+                    selectInvoice(r.invoiceId)
+                    navigate('invoice-detail')
                   }}
                 >
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -2466,7 +2491,7 @@ function RemindersView() {
 
 // ─── Settings View ───────────────────────────────────────────────────
 function SettingsView() {
-  const store = useAppStore()
+  const setUser = useAppStore(s => s.setUser)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState({
@@ -2524,7 +2549,7 @@ function SettingsView() {
       })
       if (res.ok) {
         const data = await res.json()
-        store.setUser(data.user)
+        useAppStore.getState().setUser(data.user)
         toast.success('Paramètres mis à jour')
       } else {
         const d = await res.json()

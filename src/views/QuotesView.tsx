@@ -38,7 +38,9 @@ const statusTabs = [
 ]
 
 export default function QuotesView() {
-  const store = useAppStore()
+  const quotes = useAppStore(s => s.quotes)
+  const navigate = useAppStore(s => s.navigate)
+  const selectQuote = useAppStore(s => s.selectQuote)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState('all')
@@ -49,14 +51,14 @@ export default function QuotesView() {
       const res = await apiFetch('/api/quotes')
       if (res.ok) {
         const d = await res.json()
-        store.setQuotes(d.quotes)
+        useAppStore.getState().setQuotes(d.quotes)
       }
     } catch {
       toast.error('Erreur de chargement des devis')
     } finally {
       setLoading(false)
     }
-  }, [store])
+  }, [])
 
   useEffect(() => { load() }, [load])
 
@@ -77,11 +79,11 @@ export default function QuotesView() {
   }
 
   const openDetail = (quote: Quote) => {
-    store.selectQuote(quote.id)
-    store.navigate('quote-detail')
+    selectQuote(quote.id)
+    navigate('quote-detail')
   }
 
-  const filtered = store.quotes.filter(q => {
+  const filtered = quotes.filter(q => {
     const matchStatus = statusFilter === 'all' || q.status === statusFilter
     const matchSearch = q.number.toLowerCase().includes(search.toLowerCase()) ||
       q.client?.name.toLowerCase().includes(search.toLowerCase())
@@ -110,7 +112,7 @@ export default function QuotesView() {
             ))}
           </div>
         </div>
-        <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => { store.selectQuote(null); store.navigate('quote-form') }}>
+        <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => { selectQuote(null); navigate('quote-form') }}>
           <Plus className="h-4 w-4 mr-2" /> Nouveau devis
         </Button>
       </div>

@@ -20,7 +20,9 @@ const frequencyLabels: Record<string, string> = {
 }
 
 export default function RecurringView() {
-  const store = useAppStore()
+  const recurringInvoices = useAppStore(s => s.recurringInvoices)
+  const navigate = useAppStore(s => s.navigate)
+  const selectRecurring = useAppStore(s => s.selectRecurring)
   const [loading, setLoading] = useState(true)
 
   const load = useCallback(async () => {
@@ -29,14 +31,14 @@ export default function RecurringView() {
       const res = await apiFetch('/api/recurring')
       if (res.ok) {
         const d = await res.json()
-        store.setRecurringInvoices(d.recurringInvoices)
+        useAppStore.getState().setRecurringInvoices(d.recurringInvoices)
       }
     } catch {
       toast.error('Erreur de chargement')
     } finally {
       setLoading(false)
     }
-  }, [store])
+  }, [])
 
   useEffect(() => { load() }, [load])
 
@@ -75,7 +77,7 @@ export default function RecurringView() {
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold">Factures récurrentes</h2>
-        <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => { store.selectRecurring(null); store.navigate('recurring-form') }}>
+        <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => { selectRecurring(null); navigate('recurring-form') }}>  
           <Plus className="h-4 w-4 mr-2" /> Nouvelle facture récurrente
         </Button>
       </div>
@@ -83,7 +85,7 @@ export default function RecurringView() {
       <Card><CardContent className="p-0">
         {loading ? (
           <div className="p-6 text-center text-muted-foreground">Chargement...</div>
-        ) : store.recurringInvoices.length === 0 ? (
+        ) : recurringInvoices.length === 0 ? (
           <div className="text-center py-12">
             <Repeat className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
             <p className="text-muted-foreground">Aucune facture récurrente</p>
@@ -98,7 +100,7 @@ export default function RecurringView() {
             <TableHead>Active</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow></TableHeader><TableBody>
-            {store.recurringInvoices.map(r => (
+            {recurringInvoices.map(r => (
               <TableRow key={r.id}>
                 <TableCell className="font-medium">{r.label}</TableCell>
                 <TableCell className="hidden sm:table-cell">{r.client?.name || '-'}</TableCell>
@@ -111,7 +113,7 @@ export default function RecurringView() {
                   <Switch checked={r.active} onCheckedChange={() => toggleActive(r)} />
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button variant="ghost" size="icon" onClick={() => { store.selectRecurring(r.id); store.navigate('recurring-form') }}>
+                  <Button variant="ghost" size="icon" onClick={() => { selectRecurring(r.id); navigate('recurring-form') }}>
                     <Edit className="h-4 w-4" />
                   </Button>
                   <Button variant="ghost" size="icon" onClick={() => handleDelete(r.id)}>
