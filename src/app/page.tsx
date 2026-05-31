@@ -347,7 +347,7 @@ function LoginPage() {
       const res = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error)
-      setUser(data.user)
+      setUser(data.user, data.token)
       toast.success('Connexion réussie !')
       navigate('dashboard')
     } catch (err: unknown) {
@@ -412,7 +412,7 @@ function RegisterPage() {
       const res = await fetch('/api/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, email, password, plan }) })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error)
-      setUser(data.user)
+      setUser(data.user, data.token)
       toast.success('Compte créé avec succès !')
       navigate('dashboard')
     } catch (err: unknown) {

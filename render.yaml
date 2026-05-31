@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: facturaflow
+    runtime: node
+    buildCommand: npm install && npx prisma generate && npm run build
+    startCommand: node .next/standalone/server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: facturaflow-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+        sync: false
+
+databases:
+  - name: facturaflow-db
+    databaseName: facturaflow
+    plan: starter
+    region: paris

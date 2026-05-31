@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { authenticateRequest } from '@/lib/auth'
 
 function serializeUser(user: Record<string, unknown>) {
   const obj = { ...user }
@@ -13,10 +14,9 @@ function serializeUser(user: Record<string, unknown>) {
 
 export async function GET(req: NextRequest) {
   try {
-    const userId = req.headers.get('X-User-Id')
-    if (!userId) {
-      return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
-    }
+    const auth = await authenticateRequest(req)
+    if (!auth.success) return auth.response
+    const userId = auth.user.userId
 
     const user = await db.user.findUnique({
       where: { id: userId },
@@ -42,10 +42,9 @@ export async function GET(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
-    const userId = req.headers.get('X-User-Id')
-    if (!userId) {
-      return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
-    }
+    const auth = await authenticateRequest(req)
+    if (!auth.success) return auth.response
+    const userId = auth.user.userId
 
     const data = await req.json()
     const { name, email, company, siret, address, city, zipCode, country, phone, currency, language } = data

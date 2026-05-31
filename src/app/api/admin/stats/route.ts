@@ -1,17 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { authenticateRequest, requireAdmin } from '@/lib/auth'
 
 export async function GET(req: NextRequest) {
   try {
-    const userId = req.headers.get('X-User-Id')
-    if (!userId) {
-      return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
-    }
-
-    const admin = await db.user.findUnique({ where: { id: userId }, select: { role: true } })
-    if (admin?.role !== 'admin') {
-      return NextResponse.json({ error: 'Accès non autorisé' }, { status: 403 })
-    }
+    const auth = await authenticateRequest(req)
+    if (!auth.success) return auth.response
+    const userId = auth.user.userId
+    const adminCheck = requireAdmin(auth.user)
+    if (adminCheck) return adminCheck
 
     const totalUsers = await db.user.count()
     const activeUsers = await db.user.count({ where: { active: true } })

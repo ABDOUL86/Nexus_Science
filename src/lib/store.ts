@@ -298,6 +298,7 @@ interface Toast {
 interface AppState {
   currentView: View
   user: User | null
+  token: string | null
 
   selectedClientId: string | null
   selectedInvoiceId: string | null
@@ -327,8 +328,9 @@ interface AppState {
   toasts: Toast[]
 
   navigate: (view: View) => void
-  setUser: (user: User | null) => void
+  setUser: (user: User | null, token?: string | null) => void
   logout: () => void
+  setToken: (token: string | null) => void
 
   selectClient: (id: string | null) => void
   selectInvoice: (id: string | null) => void
@@ -372,6 +374,13 @@ export const useAppStore = create<AppState>((set) => ({
     return null
   })(),
 
+  token: (() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('facturaflow_token') || null
+    }
+    return null
+  })(),
+
   selectedClientId: null,
   selectedInvoiceId: null,
   selectedQuoteId: null,
@@ -401,18 +410,31 @@ export const useAppStore = create<AppState>((set) => ({
 
   navigate: (view) => set({ currentView: view }),
 
-  setUser: (user) => {
+  setUser: (user, token) => {
     if (typeof window !== 'undefined') {
       if (user) localStorage.setItem('facturaflow_user', JSON.stringify(user))
       else localStorage.removeItem('facturaflow_user')
+      if (token) localStorage.setItem('facturaflow_token', token)
     }
-    set({ user })
+    set({ user, token: token || null })
+  },
+
+  setToken: (token) => {
+    if (typeof window !== 'undefined') {
+      if (token) localStorage.setItem('facturaflow_token', token)
+      else localStorage.removeItem('facturaflow_token')
+    }
+    set({ token })
   },
 
   logout: () => {
-    if (typeof window !== 'undefined') localStorage.removeItem('facturaflow_user')
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('facturaflow_user')
+      localStorage.removeItem('facturaflow_token')
+    }
     set({
       user: null,
+      token: null,
       currentView: 'landing',
       selectedClientId: null, selectedInvoiceId: null, selectedQuoteId: null,
       selectedProductId: null, selectedExpenseId: null, selectedRecurringId: null,
@@ -461,11 +483,11 @@ export const useAppStore = create<AppState>((set) => ({
 
 // ─── API helper with auth header ─────────────────────────────────
 export async function apiFetch(url: string, options: RequestInit = {}): Promise<Response> {
-  const user = useAppStore.getState().user
+  const { token } = useAppStore.getState()
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(options.headers as Record<string, string>),
   }
-  if (user) headers['X-User-Id'] = user.id
+  if (token) headers['Authorization'] = `Bearer ${token}`
   return fetch(url, { ...options, headers })
 }

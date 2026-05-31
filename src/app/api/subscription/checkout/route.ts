@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { authenticateRequest } from '@/lib/auth'
 
 export async function POST(req: NextRequest) {
   try {
-    const userId = req.headers.get('X-User-Id')
-    if (!userId) {
-      return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
-    }
+    const auth = await authenticateRequest(req)
+    if (!auth.success) return auth.response
+    const userId = auth.user.userId
 
     const data = await req.json()
     const { plan, paymentMethod } = data

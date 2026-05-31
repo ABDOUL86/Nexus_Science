@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import bcrypt from 'bcryptjs'
+import { signToken } from '@/lib/jwt'
 
 function serializeUser(user: Record<string, unknown>) {
   return {
@@ -50,8 +51,17 @@ export async function POST(req: NextRequest) {
 
     const { password: _, ...userWithoutPassword } = user
     const serialized = serializeUser(userWithoutPassword as Record<string, unknown>)
+
+    // Generate JWT token
+    const token = await signToken({
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+      plan: user.plan,
+    })
+
     return NextResponse.json(
-      { user: serialized, token: user.id },
+      { user: serialized, token },
       { status: 201 }
     )
   } catch (error) {
