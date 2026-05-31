@@ -534,12 +534,15 @@ function LoginPage() {
           <CardFooter className="justify-center">
             <p className="text-sm text-muted-foreground">
               Pas de compte ?{' '}
-              <button
+              <span
+                role="button"
+                tabIndex={0}
                 onClick={() => navigate('register')}
-                className="text-emerald-600 hover:underline font-medium"
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate('register') }}
+                className="text-emerald-600 hover:underline font-medium cursor-pointer"
               >
                 S&apos;inscrire
-              </button>
+              </span>
             </p>
           </CardFooter>
         </Card>
@@ -644,12 +647,15 @@ function RegisterPage() {
           <CardFooter className="justify-center">
             <p className="text-sm text-muted-foreground">
               Déjà un compte ?{' '}
-              <button
+              <span
+                role="button"
+                tabIndex={0}
                 onClick={() => navigate('login')}
-                className="text-emerald-600 hover:underline font-medium"
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate('login') }}
+                className="text-emerald-600 hover:underline font-medium cursor-pointer"
               >
                 Se connecter
-              </button>
+              </span>
             </p>
           </CardFooter>
         </Card>
@@ -855,13 +861,13 @@ function DashboardView() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">{kpi.label}</p>
-                  <p className="text-2xl font-bold mt-1">
+                  <div className="text-2xl font-bold mt-1">
                     {statsLoading ? (
                       <Skeleton className="h-8 w-24" />
                     ) : (
                       kpi.value
                     )}
-                  </p>
+                  </div>
                 </div>
                 <div className={`h-12 w-12 rounded-lg ${kpi.color} flex items-center justify-center`}>
                   <kpi.icon className="h-6 w-6" />
