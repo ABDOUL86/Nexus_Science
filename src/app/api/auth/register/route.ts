@@ -2,13 +2,29 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import bcrypt from 'bcryptjs'
 
+function serializeUser(user: Record<string, unknown>) {
+  return {
+    ...user,
+    createdAt: user.createdAt instanceof Date ? user.createdAt.toISOString() : user.createdAt,
+    updatedAt: user.updatedAt instanceof Date ? user.updatedAt.toISOString() : user.updatedAt,
+    subscriptionEndsAt: user.subscriptionEndsAt instanceof Date ? user.subscriptionEndsAt.toISOString() : user.subscriptionEndsAt,
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
-    const { email, password, name } = await req.json()
+    const { email, password, name, plan } = await req.json()
 
     if (!email || !password || !name) {
       return NextResponse.json(
         { error: 'Email, mot de passe et nom sont requis' },
+        { status: 400 }
+      )
+    }
+
+    if (password.length < 6) {
+      return NextResponse.json(
+        { error: 'Le mot de passe doit contenir au moins 6 caractères' },
         { status: 400 }
       )
     }
@@ -28,18 +44,20 @@ export async function POST(req: NextRequest) {
         email,
         password: hashedPassword,
         name,
+        plan: plan || 'free',
       },
     })
 
     const { password: _, ...userWithoutPassword } = user
+    const serialized = serializeUser(userWithoutPassword as Record<string, unknown>)
     return NextResponse.json(
-      { user: userWithoutPassword, token: user.id },
+      { user: serialized, token: user.id },
       { status: 201 }
     )
   } catch (error) {
     console.error('Register error:', error)
     return NextResponse.json(
-      { error: 'Erreur lors de l\'inscription' },
+      { error: "Erreur lors de l'inscription" },
       { status: 500 }
     )
   }

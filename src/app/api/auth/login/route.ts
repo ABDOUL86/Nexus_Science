@@ -2,6 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import bcrypt from 'bcryptjs'
 
+function serializeUser(user: Record<string, unknown>) {
+  return {
+    ...user,
+    createdAt: user.createdAt instanceof Date ? user.createdAt.toISOString() : user.createdAt,
+    updatedAt: user.updatedAt instanceof Date ? user.updatedAt.toISOString() : user.updatedAt,
+    subscriptionEndsAt: user.subscriptionEndsAt instanceof Date ? user.subscriptionEndsAt.toISOString() : user.subscriptionEndsAt,
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const { email, password } = await req.json()
@@ -21,6 +30,13 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    if (!user.active) {
+      return NextResponse.json(
+        { error: 'Votre compte a été désactivé' },
+        { status: 403 }
+      )
+    }
+
     const isValid = await bcrypt.compare(password, user.password)
     if (!isValid) {
       return NextResponse.json(
@@ -30,8 +46,9 @@ export async function POST(req: NextRequest) {
     }
 
     const { password: _, ...userWithoutPassword } = user
+    const serialized = serializeUser(userWithoutPassword as Record<string, unknown>)
     return NextResponse.json({
-      user: userWithoutPassword,
+      user: serialized,
       token: user.id,
     })
   } catch (error) {

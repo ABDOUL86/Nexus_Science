@@ -214,8 +214,46 @@ export interface User {
   currency: string
   language: string
   apiToken: string | null
+  role: string
+  plan: string
+  subscriptionEndsAt: string | null
+  active: boolean
   createdAt: string
   updatedAt: string
+}
+
+// ─── Admin User (for admin panel) ────────────────────────────────
+export interface AdminUser {
+  id: string
+  email: string
+  name: string
+  company: string | null
+  role: string
+  plan: string
+  active: boolean
+  createdAt: string
+  updatedAt: string
+  _count: {
+    clients: number
+    invoices: number
+    products: number
+    quotes: number
+  }
+}
+
+// ─── Admin Stats ─────────────────────────────────────────────────
+export interface AdminStats {
+  totalUsers: number
+  activeUsers: number
+  proUsers: number
+  premiumUsers: number
+  totalClients: number
+  totalInvoices: number
+  totalProducts: number
+  totalQuotes: number
+  totalExpenses: number
+  totalRevenue: number
+  usersByPlan: { plan: string; _count: { id: number } }[]
 }
 
 // ─── View ────────────────────────────────────────────────────────
@@ -245,6 +283,9 @@ type View =
   | 'templates'
   | 'webhooks'
   | 'settings'
+  | 'subscription'
+  | 'admin'
+  | 'admin-users'
 
 // ─── Toast ────────────────────────────────────────────────────────
 interface Toast {
@@ -255,13 +296,9 @@ interface Toast {
 
 // ─── App State ───────────────────────────────────────────────────
 interface AppState {
-  // Current view
   currentView: View
-
-  // Auth
   user: User | null
 
-  // Selection IDs
   selectedClientId: string | null
   selectedInvoiceId: string | null
   selectedQuoteId: string | null
@@ -270,7 +307,6 @@ interface AppState {
   selectedRecurringId: string | null
   selectedCompanyId: string | null
 
-  // Data arrays
   clients: Client[]
   invoices: Invoice[]
   reminders: Reminder[]
@@ -283,21 +319,17 @@ interface AppState {
   invoiceTemplates: InvoiceTemplate[]
   webhooks: Webhook[]
 
-  // Aggregated
   stats: Stats | null
+  adminUsers: AdminUser[]
+  adminStats: AdminStats | null
 
-  // UI state
   loading: boolean
   toasts: Toast[]
 
-  // ── Navigation ──
   navigate: (view: View) => void
-
-  // ── Auth ──
   setUser: (user: User | null) => void
   logout: () => void
 
-  // ── Selection setters ──
   selectClient: (id: string | null) => void
   selectInvoice: (id: string | null) => void
   selectQuote: (id: string | null) => void
@@ -306,7 +338,6 @@ interface AppState {
   selectRecurring: (id: string | null) => void
   selectCompany: (id: string | null) => void
 
-  // ── Data setters ──
   setClients: (clients: Client[]) => void
   setInvoices: (invoices: Invoice[]) => void
   setStats: (stats: Stats) => void
@@ -319,9 +350,10 @@ interface AppState {
   setCollaborators: (collaborators: Collaborator[]) => void
   setInvoiceTemplates: (templates: InvoiceTemplate[]) => void
   setWebhooks: (webhooks: Webhook[]) => void
+  setAdminUsers: (users: AdminUser[]) => void
+  setAdminStats: (stats: AdminStats) => void
   setLoading: (loading: boolean) => void
 
-  // ── Toasts ──
   addToast: (message: string, type?: Toast['type']) => void
   removeToast: (id: string) => void
 }
@@ -334,17 +366,12 @@ export const useAppStore = create<AppState>((set) => ({
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('facturaflow_user')
       if (saved) {
-        try {
-          return JSON.parse(saved)
-        } catch {
-          return null
-        }
+        try { return JSON.parse(saved) } catch { return null }
       }
     }
     return null
   })(),
 
-  // Selection IDs
   selectedClientId: null,
   selectedInvoiceId: null,
   selectedQuoteId: null,
@@ -353,7 +380,6 @@ export const useAppStore = create<AppState>((set) => ({
   selectedRecurringId: null,
   selectedCompanyId: null,
 
-  // Data arrays
   clients: [],
   invoices: [],
   reminders: [],
@@ -366,61 +392,38 @@ export const useAppStore = create<AppState>((set) => ({
   invoiceTemplates: [],
   webhooks: [],
 
-  // Aggregated
   stats: null,
+  adminUsers: [],
+  adminStats: null,
 
-  // UI state
   loading: false,
   toasts: [],
 
-  // ── Navigation ──
   navigate: (view) => set({ currentView: view }),
 
-  // ── Auth ──
   setUser: (user) => {
     if (typeof window !== 'undefined') {
-      if (user) {
-        localStorage.setItem('facturaflow_user', JSON.stringify(user))
-      } else {
-        localStorage.removeItem('facturaflow_user')
-      }
+      if (user) localStorage.setItem('facturaflow_user', JSON.stringify(user))
+      else localStorage.removeItem('facturaflow_user')
     }
     set({ user })
   },
 
   logout: () => {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('facturaflow_user')
-    }
+    if (typeof window !== 'undefined') localStorage.removeItem('facturaflow_user')
     set({
       user: null,
       currentView: 'landing',
-      // Selection IDs
-      selectedClientId: null,
-      selectedInvoiceId: null,
-      selectedQuoteId: null,
-      selectedProductId: null,
-      selectedExpenseId: null,
-      selectedRecurringId: null,
+      selectedClientId: null, selectedInvoiceId: null, selectedQuoteId: null,
+      selectedProductId: null, selectedExpenseId: null, selectedRecurringId: null,
       selectedCompanyId: null,
-      // Data arrays
-      clients: [],
-      invoices: [],
-      reminders: [],
-      products: [],
-      quotes: [],
-      expenses: [],
-      recurringInvoices: [],
-      companies: [],
-      collaborators: [],
-      invoiceTemplates: [],
-      webhooks: [],
-      // Aggregated
-      stats: null,
+      clients: [], invoices: [], reminders: [], products: [], quotes: [],
+      expenses: [], recurringInvoices: [], companies: [], collaborators: [],
+      invoiceTemplates: [], webhooks: [],
+      stats: null, adminUsers: [], adminStats: null,
     })
   },
 
-  // ── Selection setters ──
   selectClient: (id) => set({ selectedClientId: id }),
   selectInvoice: (id) => set({ selectedInvoiceId: id }),
   selectQuote: (id) => set({ selectedQuoteId: id }),
@@ -429,7 +432,6 @@ export const useAppStore = create<AppState>((set) => ({
   selectRecurring: (id) => set({ selectedRecurringId: id }),
   selectCompany: (id) => set({ selectedCompanyId: id }),
 
-  // ── Data setters ──
   setClients: (clients) => set({ clients }),
   setInvoices: (invoices) => set({ invoices }),
   setStats: (stats) => set({ stats }),
@@ -442,39 +444,28 @@ export const useAppStore = create<AppState>((set) => ({
   setCollaborators: (collaborators) => set({ collaborators }),
   setInvoiceTemplates: (invoiceTemplates) => set({ invoiceTemplates }),
   setWebhooks: (webhooks) => set({ webhooks }),
+  setAdminUsers: (adminUsers) => set({ adminUsers }),
+  setAdminStats: (adminStats) => set({ adminStats }),
   setLoading: (loading) => set({ loading }),
 
-  // ── Toasts ──
   addToast: (message, type = 'success') => {
     const id = Math.random().toString(36).slice(2)
-    set((state) => ({
-      toasts: [...state.toasts, { id, message, type }],
-    }))
+    set((state) => ({ toasts: [...state.toasts, { id, message, type }] }))
     setTimeout(() => {
-      set((state) => ({
-        toasts: state.toasts.filter((t) => t.id !== id),
-      }))
+      set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) }))
     }, 4000)
   },
-
   removeToast: (id) =>
-    set((state) => ({
-      toasts: state.toasts.filter((t) => t.id !== id),
-    })),
+    set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
 }))
 
 // ─── API helper with auth header ─────────────────────────────────
-export async function apiFetch(
-  url: string,
-  options: RequestInit = {}
-): Promise<Response> {
+export async function apiFetch(url: string, options: RequestInit = {}): Promise<Response> {
   const user = useAppStore.getState().user
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(options.headers as Record<string, string>),
   }
-  if (user) {
-    headers['X-User-Id'] = user.id
-  }
+  if (user) headers['X-User-Id'] = user.id
   return fetch(url, { ...options, headers })
 }

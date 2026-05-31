@@ -1,6 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 
+function serializeUser(user: Record<string, unknown>) {
+  const obj = { ...user }
+  for (const key of Object.keys(obj)) {
+    if (obj[key] instanceof Date) {
+      obj[key] = (obj[key] as Date).toISOString()
+    }
+  }
+  return obj
+}
+
 export async function GET(req: NextRequest) {
   try {
     const userId = req.headers.get('X-User-Id')
@@ -10,20 +20,6 @@ export async function GET(req: NextRequest) {
 
     const user = await db.user.findUnique({
       where: { id: userId },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        company: true,
-        siret: true,
-        address: true,
-        city: true,
-        zipCode: true,
-        country: true,
-        phone: true,
-        createdAt: true,
-        updatedAt: true,
-      },
     })
 
     if (!user) {
@@ -33,7 +29,8 @@ export async function GET(req: NextRequest) {
       )
     }
 
-    return NextResponse.json({ user })
+    const { password: _, ...userWithoutPassword } = user
+    return NextResponse.json({ user: serializeUser(userWithoutPassword as Record<string, unknown>) })
   } catch (error) {
     console.error('Get settings error:', error)
     return NextResponse.json(
@@ -51,7 +48,7 @@ export async function PUT(req: NextRequest) {
     }
 
     const data = await req.json()
-    const { name, email, company, siret, address, city, zipCode, country, phone } = data
+    const { name, email, company, siret, address, city, zipCode, country, phone, currency, language } = data
 
     const user = await db.user.update({
       where: { id: userId },
@@ -65,24 +62,13 @@ export async function PUT(req: NextRequest) {
         zipCode: zipCode !== undefined ? zipCode : undefined,
         country: country ?? undefined,
         phone: phone !== undefined ? phone : undefined,
-      },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        company: true,
-        siret: true,
-        address: true,
-        city: true,
-        zipCode: true,
-        country: true,
-        phone: true,
-        createdAt: true,
-        updatedAt: true,
+        currency: currency ?? undefined,
+        language: language ?? undefined,
       },
     })
 
-    return NextResponse.json({ user })
+    const { password: _, ...userWithoutPassword } = user
+    return NextResponse.json({ user: serializeUser(userWithoutPassword as Record<string, unknown>) })
   } catch (error) {
     console.error('Update settings error:', error)
     return NextResponse.json(
